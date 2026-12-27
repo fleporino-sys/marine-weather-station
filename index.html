@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marine weather station</title>
-<meta name="version" content="20261227-161912"><meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="version" content="20261227-163859"><meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23042C53'/%3E%3Cpath d='M3 18q4-6 8.500 0t8.500 0t9 0' fill='none' stroke='%238fc3f5' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -75,7 +75,7 @@ body.ph{background:#042C53}
   <svg id="ch" role="img" style="flex:none;touch-action:pan-y"></svg><div id="fc"></div></section>
  <section class="pg" id="tides"><div class="t4 cen" id="mt"></div><div class="tl" id="sl" style="flex:none;font-size:14px"></div><div class="sc"><table id="tt"></table></div></section>
  <section class="pg" id="bite"><div id="sf" class="tl warn" style="flex:none"></div><div class="t4" id="bite2" style="grid-template-columns:180px 1fr"><div class="tl" id="bnow"></div><div class="tl" id="bb"></div></div><svg id="bm" role="img" style="flex:none"></svg><div id="tip" style="font-size:14px;flex:none">Tap any column to see its time. Tap a day to see its best time.</div><div id="wk"></div></section>
- <section class="pg" id="forecast"><div class="tl" id="fh" style="flex:none;font-size:15px"></div><div class="sc"><table id="ft"></table></div><div style="font-size:13px;flex:none"><span class="do" style="background:var(--good)"></span>Light &nbsp; <span class="do" style="background:var(--fair)"></span>Gusts 16+ kt or waves 3+ ft &nbsp; <span class="do" style="background:var(--bad)"></span>Gusts 22+ kt or waves 5+ ft</div></section>
+ <section class="pg" id="forecast"><div class="tl" id="fh" style="flex:none;font-size:15px"></div><div class="sc"><table id="ft"></table></div><div style="font-size:13px;flex:none"><span class="do" style="background:var(--good)"></span>Light &nbsp; <span class="do" style="background:var(--fair)"></span>Gusts 18+ mph or waves 3+ ft &nbsp; <span class="do" style="background:var(--bad)"></span>Gusts 25+ mph or waves 5+ ft</div></section>
  <section class="pg" id="mapp"><div class="row"><div style="flex:1;font-size:15px" id="mm">Tap a pin to choose a spot</div><button id="ctog">Show nautical chart</button></div><div id="mb" class="tl warn" style="display:none;flex:none;font-size:15px"></div><div id="map"></div></section>
 </div>
 <div id="nav"></div>
@@ -136,7 +136,7 @@ async function loadTide(s,w0){const from=w0-2*DAY,to=w0+9*DAY,have=tides[s.id];i
   if(SNAP[s.id]){const ev=SNAP[s.id].split(',').map(x=>{const[d,t,h]=x.trim().split(' '),[a,b]=t.split(':');return{w:Date.UTC(+d>20?2026:2027,+d>20?11:0,+d,+a,+b),h:+h}});ev.forEach((e,i)=>e.hi=e.h>(ev[i+1]||ev[i-1]).h);tides[s.id]={from:ev[0].w,to:ev.at(-1).w,ev,saved:1}}}}
 async function loadWx(s,force){const c=wx[s.id];if(c&&!force&&Date.now()-c.at<9e5)return;
  try{const v='temperature_2m,weather_code,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m';
-  const j=await get(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=${v}&hourly=${v},precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=kn&timezone=auto&past_days=1&forecast_days=14`);
+  const j=await get(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=${v}&hourly=${v},precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&past_days=1&forecast_days=14`);
   const h=j.hourly;wx[s.id]={at:Date.now(),now:j.current,hr:h.time.map((t,i)=>({w:parse(t),t:h.temperature_2m[i],c:h.weather_code[i],p:h.pressure_msl[i],s:h.wind_speed_10m[i],g:h.wind_gusts_10m[i],d:h.wind_direction_10m[i],r:h.precipitation_probability[i]})).filter(x=>x.t!=null)};
   if(j.timezone&&j.timezone!==s.tz){const t=isToday();s.tz=j.timezone;save();if(s===S()&&t)day=d0(now())}}catch{if(c&&Date.now()-c.at>72e5)delete wx[s.id]}
  try{const j=await get(`https://api.weather.gov/alerts/active?point=${s.lat},${s.lon}`);alerts[s.id]=(j.features||[]).map(f=>f.properties).map(p=>({e:p.event,a:Date.parse(p.onset||p.effective),b:Date.parse(p.ends||p.expires)}))}catch{alerts[s.id]=null}}
@@ -182,7 +182,7 @@ function icon(c,night,z){const k=sky3(c)[2],sun='#f5a800',cl='#9fb0c0',o=[];cons
   if(k==='rain')o.push(`<path d="M10 22l-2 6M16 22l-2 6M22 22l-2 6" stroke="#3b9cf0" stroke-width="2.500"/>`);if(k==='snow')o.push(`<g fill="#6fb6ee"><circle cx="9" cy="25" r="2"/><circle cx="16" cy="28" r="2"/><circle cx="23" cy="25" r="2"/></g>`);if(k==='storm')o.push(`<path d="M17 19l-5 7h4l-2 6 7-8h-4l2-5z" fill="${sun}"/>`)}
  return`<svg width="${z}" height="${z}" viewBox="0 0 32 32" aria-hidden="true">${o.join('')}</svg>`}
 const hrs=(a,b)=>{const m=sea[S().id]?.m||{};return(wx[S().id]?.hr||[]).filter(x=>x.w>=a&&x.w<b).map(x=>({...x,wv:m[x.w]?.h??null,wt:m[x.w]?.t??null}))};
-const lvl=x=>x.g>=22||x.s>=17||x.wv>=5||x.c>=95?2:x.g>=16||x.s>=12||x.wv>=3?1:0,LV=['good','fair','bad'];
+const lvl=x=>x.g>=25||x.s>=20||x.wv>=5||x.c>=95?2:x.g>=18||x.s>=14||x.wv>=3?1:0,LV=['good','fair','bad'];
 // Some previews block live data. The browser reports that here, so the page can say what to do
 let blocked=false,sel=null;const PRE='This is only a preview, and previews block live weather. Download this file, then double-click it in your Downloads folder.';
 addEventListener('securitypolicyviolation',e=>{if(!blocked&&/open-meteo|noaa|weather\.gov|nationalmap/.test(e.blockedURI)){blocked=true;draw()}});
@@ -195,7 +195,7 @@ function outlook(){const t=isToday(),w=now(),h=hrs(t?w-HR:day+5*HR,t?day+DAY:day
  const st=f(x=>x.c>=95);if(st){out.push('Thunderstorms '+when(st)+'.');bad=true}
  const ra=f(x=>x.r>=50&&!(x.c>=71&&x.c<=77)),sno=f(x=>x.c>=71&&x.c<=77||x.c===85||x.c===86),may=f(x=>x.r>=30);
  if(sno)out.push('Snow '+when(sno)+'.');else if(ra&&!st)out.push(`Rain likely ${when(ra)} (${ra.r}%).`);else if(may&&!st)out.push(`Slight rain chance ${when(may)} (${may.r}%).`);
- const g=f(x=>x.g>=22||x.s>=17),mx=h.reduce((a,x)=>x.g>a.g?x:a);if(g){out.push(`Strong wind ${when(g)}, gusts to ${Math.round(mx.g)} knots.`);bad=true}else if(mx.g>=16)out.push(`Breezy, gusts to ${Math.round(mx.g)} knots ${when(mx)}.`);
+ const g=f(x=>x.g>=25||x.s>=20),mx=h.reduce((a,x)=>x.g>a.g?x:a);if(g){out.push(`Strong wind ${when(g)}, gusts to ${Math.round(mx.g)} mph.`);bad=true}else if(mx.g>=18)out.push(`Breezy, gusts to ${Math.round(mx.g)} mph ${when(mx)}.`);
  const wm=Math.max(...h.map(x=>x.wv||0));if(wm>=5){out.push(`Ocean waves up to ${Math.round(wm)} ft.`);bad=true}
  const fo=f(x=>x.c===45||x.c===48);if(fo)out.push('Fog '+when(fo)+'.');
  if(!out.length)out.push('No rain, fog or strong wind expected.');return{out,bad,nA}}
@@ -229,9 +229,9 @@ function draw(){const s=S(),t=isToday(),W=wx[s.id],td=tides[s.id],ev=evFor(),k=s
 function drawHome(s,t,W,ev,k,w){const H=hrs(day,day+DAY),D=hrs(day+5*HR,day+21*HR),pr=press(),no=busy?'Loading…':'—',ni=x=>x<k.rise||x>k.set,big=x=>`<b class="v">${x}</b>`,tile=x=>`<div class="tl">${x}</div>`;
  const sm=sea[s.id]?.m,hr=Math.round((t?w:day+12*HR)/HR)*HR,so=sm?.[hr];let c,wd;
  if(t&&W){const n=W.now,nt=ni(w);c=`<div class="row">${icon(n.weather_code,nt,38)}${big(Math.round(n.temperature_2m)+'°F')}</div>${sky3(n.weather_code)[nt?1:0]}`;
-  const mg=H.reduce((a,x)=>x.g>a.g?x:a,H[0]||{g:0,w});wd=`Wind now${big(dir(n.wind_direction_10m)+' '+Math.round(n.wind_speed_10m)+' knots')}Gust ${Math.round(n.wind_gusts_10m)} · Max today ${Math.round(Math.max(mg.g,n.wind_gusts_10m))}`}
+  const mg=H.reduce((a,x)=>x.g>a.g?x:a,H[0]||{g:0,w});wd=`Wind now${big(dir(n.wind_direction_10m)+' '+Math.round(n.wind_speed_10m)+' mph')}Gust ${Math.round(n.wind_gusts_10m)} · Max today ${Math.round(Math.max(mg.g,n.wind_gusts_10m))}`}
  else if(D.length){const m=D.reduce((a,x)=>Math.abs(x.w-day-12*HR)<Math.abs(a.w-day-12*HR)?x:a),a=D.reduce((a,x)=>x.s>a.s?x:a);
-  c=`<div class="row">${icon(m.c,0,38)}${big(Math.round(Math.max(...H.map(x=>x.t)))+'° / '+Math.round(Math.min(...H.map(x=>x.t)))+'°')}</div>${sky3(m.c)[0]} at noon`;wd=`Top wind, ${hour(a.w)}${big(dir(a.d)+' '+Math.round(a.s)+' knots')}Max gust ${Math.round(Math.max(...H.map(x=>x.g)))}`}
+  c=`<div class="row">${icon(m.c,0,38)}${big(Math.round(Math.max(...H.map(x=>x.t)))+'° / '+Math.round(Math.min(...H.map(x=>x.t)))+'°')}</div>${sky3(m.c)[0]} at noon`;wd=`Top wind, ${hour(a.w)}${big(dir(a.d)+' '+Math.round(a.s)+' mph')}Max gust ${Math.round(Math.max(...H.map(x=>x.g)))}`}
  else{c='Conditions'+big(no);wd='Wind'+big(no)}
  $('home4').innerHTML=tile(c)+tile(wd)+tile('Barometer'+(t?'':' at noon')+(pr?big(pr.p+' in')+pr.tr:big(no)))+tile('Water'+(t?'':' at noon')+(so?.t!=null?big(Math.round(so.t)+'°F'):big(no))+(so?.h!=null?`Ocean waves ${so.h<1?'under 1':Math.round(so.h)} ft`:''));
  const gh=ph?170:124,bot=gh-20,mid=(16+bot)/2,yb=bot-9;let g='';size($('ch'),gh);
@@ -251,7 +251,7 @@ function drawHome(s,t,W,ev,k,w){const H=hrs(day,day+DAY),D=hrs(day+5*HR,day+21*H
  $('cn').textContent=cn;$('ch').innerHTML=g;$('ch').setAttribute('aria-label',ev?'Tides: '+ev.filter(e=>e.w>=day&&e.w<day+DAY).map(e=>(e.hi?'high ':'low ')+clock(e.w)+' '+e.h.toFixed(1)+' feet').join(', '):'No tides loaded');
  $('fc').style.padding=`0 ${PR()}px 0 ${PL()}px`;
  $('fc').innerHTML=Array.from({length:8},(_,i)=>{const a=hrs(day+i*3*HR,day+(i+1)*3*HR);if(!a.length)return'<div></div>';const m=a.reduce((p,x)=>x.c>p.c?x:p),z=a.reduce((p,x)=>x.g>p.g?x:p),r=Math.max(...a.map(x=>x.r||0)),sp=Math.round(Math.max(...a.map(x=>x.s)));
-  return ph?`<div>${icon(m.c,ni(day+(i*3+1.5)*HR),24)}<br>${r}%<br><b>${dir(z.d)}<br>${sp}</b><br>g${Math.round(z.g)}</div>`:`<div>${icon(m.c,ni(day+(i*3+1.5)*HR),22)}<span style="vertical-align:6px"> ${r}%</span><div><b style="font-weight:600">${dir(z.d)} ${sp} kt</b></div>gust ${Math.round(z.g)}</div>`}).join('')}
+  return ph?`<div>${icon(m.c,ni(day+(i*3+1.5)*HR),24)}<br>${r}%<br><b>${dir(z.d)}<br>${sp}</b><br>g${Math.round(z.g)}</div>`:`<div>${icon(m.c,ni(day+(i*3+1.5)*HR),22)}<span style="vertical-align:6px"> ${r}%</span><div><b style="font-weight:600">${dir(z.d)} ${sp} mph</b></div>gust ${Math.round(z.g)}</div>`}).join('')}
 function drawTides(ev,k,w){const rng=(l,r)=>l.filter(c=>c>=day&&c<day+DAY).map(c=>clock(c-r)+'–'+clock(c+r)).join('<br>')||'None today';
  $('mt').innerHTML=[['Moon overhead',k.over,HR],['Moon underfoot',k.under,HR],['Moonrise',k.mrise,HR/2],['Moonset',k.mset,HR/2]].map(([n,l,r])=>`<div class="tl">${n}<br><b style="font-size:15px">${rng(l,r)}</b></div>`).join('');
  $('sl').innerHTML=(ev&&!known(S())?'<b>Current:</b> no data for this spot. In creeks and bays, the ebb can start well after high tide.<br>':ev?['Ebb (going out)','Flood (coming in)'].map((n,i)=>`<b>${n}:</b> `+runs(ev,!i).filter(r=>r.b>day+HR/2&&r.a<day+DAY-HR/2).map(r=>clock(r.a)+' to '+clock(r.b)+(!i&&cal(S()).e?', strongest ~'+clock(Math.round((r.a+(r.b-r.a)*cal(S()).e.indexOf(1)/20)/3e5)*3e5):'')).join(' &nbsp;·&nbsp; ')).join('<br>')+`<br>${cal(S()).e?`Estimated from measured flow, usually within ${cal(S()).acc} minutes.`:'Rough guess for this spot.'} &nbsp; `:'')+`<b>Sun:</b> ${k.rise?clock(k.rise):'—'} to ${k.set?clock(k.set):'—'}`;
@@ -267,9 +267,9 @@ function drawBite(ev,k,t,w,o){const nw=o.none&&!busy&&day>=d0(w)&&day<=d0(w)+12*
  if(A!=null){const x1=X((A-day)/HR),x2=X((B-day)/HR),tx=(q0?'':'Best: ')+clock(A)+' to '+clock(B)+(q0?': '+word(q0.s)+', '+q0.s:''),hw=ph?95:105;g+=T(Math.min(Math.max((x1+x2)/2,hw),GW-hw),12,tx,'middle','font-weight="600" style="font-size:14px"')+`<rect x="${x1}" y="18" width="${Math.max(x2-x1,bw)}" height="92" fill="none" rx="3" style="stroke:var(--x)" stroke-width="2"/>`}
  $('bm').innerHTML=g;$('bm').setAttribute('aria-label','Bite score through the day'+(b?', best around '+clock(b.w):''));
  const st=t||day<d0(w)||day>d0(w)+6*DAY?day:d0(w);
- $('wk').innerHTML=Array.from({length:7},(_,i)=>{const d=st+i*DAY,q=best(ev,d,0),h=hrs(d+5*HR,d+21*HR),gm=Math.max(0,...h.map(x=>x.g)),r=h.some(x=>x.g>=22||x.s>=17);return`<button data-d="${d}" class="${r?'warn':''}" aria-pressed="${d===day}">${fmt(d,{weekday:'short'})+' '+new Date(d).getUTCDate()}<b>${r?'Windy':q?q.s+' '+word(q.s):'—'}</b>${r?'gusts '+Math.round(gm):q?'~'+clock(q.w):''}</button>`}).join('')}
+ $('wk').innerHTML=Array.from({length:7},(_,i)=>{const d=st+i*DAY,q=best(ev,d,0),h=hrs(d+5*HR,d+21*HR),gm=Math.max(0,...h.map(x=>x.g)),r=h.some(x=>x.g>=25||x.s>=20);return`<button data-d="${d}" class="${r?'warn':''}" aria-pressed="${d===day}">${fmt(d,{weekday:'short'})+' '+new Date(d).getUTCDate()}<b>${r?'Windy':q?q.s+' '+word(q.s):'—'}</b>${r?'gusts '+Math.round(gm):q?'~'+clock(q.w):''}</button>`}).join('')}
 function drawFc(t,w,o,msg){const st=t?Math.floor((w-day)/(3*HR))*3*HR+day:day,rows=[];for(let i=0;i<8;i++){const a=hrs(st+i*3*HR,st+(i+1)*3*HR);if(!a.length)continue;const z=a.reduce((p,x)=>x.g>p.g?x:p),m=a.reduce((p,x)=>x.c>p.c?x:p),wv=a.map(x=>x.wv).filter(x=>x!=null),q=sky(d0(a[0].w));
-  rows.push(`<tr><td><span class="do" style="background:var(--${LV[Math.max(...a.map(lvl))]})"></span>${a[0].w>=day+DAY?fmt(a[0].w,{weekday:'short'})+' ':''}${hour(a[0].w)}</td><td class="wide">${icon(m.c,a[0].w<q.rise-HR||a[0].w>q.set,20)} <span>${sky3(m.c)[a[0].w<q.rise-HR||a[0].w>q.set?1:0]}</span></td><td class="wide">${Math.round(a[0].t)}°</td><td>${dir(z.d)} ${Math.round(Math.max(...a.map(x=>x.s)))} kt</td><td>${Math.round(z.g)} kt</td><td>${wv.length?(Math.max(...wv)<1?'<1':Math.round(Math.max(...wv)))+' ft':'—'}</td><td>${Math.max(...a.map(x=>x.r||0))}%</td></tr>`)}
+  rows.push(`<tr><td><span class="do" style="background:var(--${LV[Math.max(...a.map(lvl))]})"></span>${a[0].w>=day+DAY?fmt(a[0].w,{weekday:'short'})+' ':''}${hour(a[0].w)}</td><td class="wide">${icon(m.c,a[0].w<q.rise-HR||a[0].w>q.set,20)} <span>${sky3(m.c)[a[0].w<q.rise-HR||a[0].w>q.set?1:0]}</span></td><td class="wide">${Math.round(a[0].t)}°</td><td>${dir(z.d)} ${Math.round(Math.max(...a.map(x=>x.s)))} mph</td><td>${Math.round(z.g)} mph</td><td>${wv.length?(Math.max(...wv)<1?'<1':Math.round(Math.max(...wv)))+' ft':'—'}</td><td>${Math.max(...a.map(x=>x.r||0))}%</td></tr>`)}
  $('fh').className='tl'+(o.bad?' warn':'');$('fh').innerHTML=`<b>${t?'Next 24 hours. ':fmt(day,{weekday:'long'})+'. '}</b>${esc(msg)}`;
  $('ft').innerHTML=rows.length?`<tr><th>From</th><th class="wide">Sky</th><th class="wide">Air</th><th>Wind</th><th>Gusts</th><th>Ocean${ph?'':' waves'}</th><th>Rain</th></tr>`+rows.join(''):''}
 
