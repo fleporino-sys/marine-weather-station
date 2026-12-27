@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marine weather station</title>
-<meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="version" content="20261227-151142"><meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23042C53'/%3E%3Cpath d='M3 18q4-6 8.500 0t8.500 0t9 0' fill='none' stroke='%238fc3f5' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -332,14 +332,19 @@ addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.target.tagName==
 let tv=false,tvT=null,tvN=0,lock=null;const TVP=['home','tides','bite','forecast'];
 const awake=async()=>{try{if(tv&&!document.hidden)lock=await navigator.wakeLock.request('screen')}catch{}};
 function tvSet(){const m=location.hash.match(/^#tv(?:-(\d+))?$/);tv=!!m;clearInterval(tvT);document.body.classList.toggle('tv',tv);if(tv){const sec=Math.min(120,Math.max(3,+(m[1]||8)));tvN=0;page='home';close();awake();tvT=setInterval(()=>{if(document.hidden)return;page=TVP[++tvN%TVP.length];sel=null;if(!isToday()&&!busy)setDay(d0(now()));else draw()},sec*1000)}fit()}
-// A TV can stay on for weeks, so pick up new versions a few times a day, only while the internet is working
-setInterval(async()=>{if(!tv)return;try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(r.ok)location.reload()}catch{}},216e5);
+// Phones keep a saved icon's page in memory, and a TV can stay on for weeks. So look for a newer version when the page
+// comes back into view and every 30 minutes, and switch to it. Each version is tried once, so it can't loop.
+const VER=document.querySelector('meta[name=version]').content;let vAt=Date.now();
+async function update(){if(location.protocol==='file:'||document.hidden||Date.now()-vAt<15e3)return;vAt=Date.now();
+ try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).match(/<meta name="version" content="([\w-]+)"/)?.[1];
+  if(!v||v===VER||document.querySelector('.ov.on')||sessionStorage.getItem('mws-v')===v)return;sessionStorage.setItem('mws-v',v);location.replace(location.pathname+'?v='+v+location.hash)}catch{}}
+addEventListener('pageshow',e=>{if(e.persisted)update()});setInterval(update,18e5);
 function fit(){const was=ph;ph=!tv&&innerWidth<700&&innerHeight>innerWidth;document.body.classList.toggle('ph',ph);
  if(ph){GW=innerWidth-20;$('home').append($('foot'))}else{GW=776;if(was)document.body.append($('foot'));document.body.style.background='';const bw=tv?800:824,bh=tv?480:504,z=tv?Math.min(innerWidth/800,(innerHeight-Math.max(34,innerWidth*.022))/480):Math.max(.35,Math.min((innerWidth-16)/824,(innerHeight-66)/504,1.9));$('dev').style.transform=`scale(${z})`;$('wrap').style.width=bw*z+'px';$('wrap').style.height=bh*z+'px'}
  if(day!=null)draw();lm?.invalidateSize()}
 day=d0(now());addEventListener('resize',fit);addEventListener('hashchange',tvSet);tvSet();let was=day;load();
 const tick=()=>{if(document.hidden)return;const n=d0(now());if(n!==was){if(day===was)day=n;was=n;load(true)}else if(!isToday()&&Date.now()-last>3e5&&!document.querySelector('.ov.on'))setDay(n);else if(!busy&&Date.now()-(wx[S().id]?.at||0)>9e5)load();else draw()};
-setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{tick();awake()});
+setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{tick();awake();update()});
 
 }
 </script></body></html>
