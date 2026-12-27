@@ -54,6 +54,7 @@ td,th{padding:3px 6px;border-bottom:1px solid var(--g);white-space:nowrap}
 .sc{overflow:auto;flex:1;min-height:0}
 #map{flex:1;border-radius:5px;background:#cfe0ea;z-index:0;min-height:200px}
 .leaflet-container,.leaflet-popup-content{font:15px "Segoe UI",system-ui,sans-serif!important;color:#000}.leaflet-popup-content button{background:#185FA5;color:#fff;display:block;margin-top:8px;height:40px}
+body.tv #foot{padding:2px 6px}body.tv{background:#042C53;cursor:none}body.tv.lite{background:#fff}.tv #wrap{margin-top:0}.tv #dev{padding:0;background:none;border-radius:0;width:800px;height:480px}.tv #scr{border-radius:0}.tv #find,.tv #mode,.tv #prev,.tv #next,.tv #calb,.tv #today{display:none!important}.tv #foot{color:#fff;padding:2px 6px;font-size:1.12vw;white-space:nowrap;line-height:1.5}.tv #tip{display:none}.tv.lite #foot{color:#000}
 #foot{text-align:center;font-size:14px;color:#222;padding:8px 14px}
 body.ph{background:#042C53}
 .ph #wrap{margin:0;width:auto!important;height:auto!important}.ph #dev{position:static;transform:none!important;width:100%;height:100dvh;padding:0;border-radius:0;background:none}
@@ -73,7 +74,7 @@ body.ph{background:#042C53}
   <div class="lg"><span><svg width="24" height="8"><path d="M0 4H24" style="stroke:var(--tide)" stroke-width="3"/></svg> Tide &nbsp;<span id="cl"><svg width="24" height="8"><path d="M2 4H24" style="stroke:var(--cur)" stroke-width="3.500" stroke-dasharray="1 6" stroke-linecap="round"/></svg> Current (est.) &nbsp;<span style="display:inline-block;width:12px;height:12px;background:var(--cur);opacity:.55"></span> Ebb &nbsp;<svg width="6" height="14" style="vertical-align:-2px"><path d="M3 0V14" style="stroke:var(--cur)" stroke-width="2"/></svg> Slack &nbsp;</span><span style="white-space:nowrap"><span style="display:inline-block;width:12px;height:12px;background:var(--moon)"></span> Moon bite times</span></span><b id="cn"></b></div>
   <svg id="ch" role="img" style="flex:none;touch-action:pan-y"></svg><div id="fc"></div></section>
  <section class="pg" id="tides"><div class="t4 cen" id="mt"></div><div class="tl" id="sl" style="flex:none;font-size:14px"></div><div class="sc"><table id="tt"></table></div></section>
- <section class="pg" id="bite"><div id="sf" class="tl warn" style="flex:none"></div><div class="t4" id="bite2" style="grid-template-columns:180px 1fr"><div class="tl" id="bnow"></div><div class="tl" id="bb"></div></div><svg id="bm" role="img" style="flex:none"></svg><div style="font-size:14px;flex:none">Tap any column to see its time. Tap a day to see its best time.</div><div id="wk"></div></section>
+ <section class="pg" id="bite"><div id="sf" class="tl warn" style="flex:none"></div><div class="t4" id="bite2" style="grid-template-columns:180px 1fr"><div class="tl" id="bnow"></div><div class="tl" id="bb"></div></div><svg id="bm" role="img" style="flex:none"></svg><div id="tip" style="font-size:14px;flex:none">Tap any column to see its time. Tap a day to see its best time.</div><div id="wk"></div></section>
  <section class="pg" id="forecast"><div class="tl" id="fh" style="flex:none;font-size:15px"></div><div class="sc"><table id="ft"></table></div><div style="font-size:13px;flex:none"><span class="do" style="background:var(--good)"></span>Light &nbsp; <span class="do" style="background:var(--fair)"></span>Gusts 16+ kt or waves 3+ ft &nbsp; <span class="do" style="background:var(--bad)"></span>Gusts 22+ kt or waves 5+ ft</div></section>
  <section class="pg" id="mapp"><div class="row"><div style="flex:1;font-size:15px" id="mm">Tap a pin to choose a spot</div><button id="ctog">Show nautical chart</button></div><div id="mb" class="tl warn" style="display:none;flex:none;font-size:15px"></div><div id="map"></div></section>
 </div>
@@ -137,7 +138,7 @@ async function loadWx(s,force){const c=wx[s.id];if(c&&!force&&Date.now()-c.at<9e
  try{const v='temperature_2m,weather_code,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m';
   const j=await get(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=${v}&hourly=${v},precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=kn&timezone=auto&past_days=1&forecast_days=14`);
   const h=j.hourly;wx[s.id]={at:Date.now(),now:j.current,hr:h.time.map((t,i)=>({w:parse(t),t:h.temperature_2m[i],c:h.weather_code[i],p:h.pressure_msl[i],s:h.wind_speed_10m[i],g:h.wind_gusts_10m[i],d:h.wind_direction_10m[i],r:h.precipitation_probability[i]})).filter(x=>x.t!=null)};
-  if(j.timezone&&j.timezone!==s.tz){const t=isToday();s.tz=j.timezone;save();if(s===S()&&t)day=d0(now())}}catch{}
+  if(j.timezone&&j.timezone!==s.tz){const t=isToday();s.tz=j.timezone;save();if(s===S()&&t)day=d0(now())}}catch{if(c&&Date.now()-c.at>72e5)delete wx[s.id]}
  try{const j=await get(`https://api.weather.gov/alerts/active?point=${s.lat},${s.lon}`);alerts[s.id]=(j.features||[]).map(f=>f.properties).map(p=>({e:p.event,a:Date.parse(p.onset||p.effective),b:Date.parse(p.ends||p.expires)}))}catch{alerts[s.id]=null}}
 async function loadSea(s,force){const c=sea[s.id];if(c&&!force&&Date.now()-c.at<18e5)return;
  try{const j=await get(`https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lon}&hourly=wave_height,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=auto&past_days=1&forecast_days=8`);
@@ -212,7 +213,7 @@ const evFor=()=>{const td=tides[S().id];return td?.ev&&td.from<=day&&td.to>=day+
 const NAV=[['home','Home','<path d="M3 11L12 3l9 8M6 9v11h12V9"/>'],['tides','Tides','<path d="M2 8q3-4 6.500 0t6.500 0t7 0M2 16q3-4 6.500 0t6.500 0t7 0"/>'],['bite','Bite','<path d="M3 12q7-8 14 0q-7 8-14 0zM17 12l5-4v8zM7.500 11v1"/>'],['forecast','Forecast','<path d="M2 9h12a3 3 0 1 0-3-3M2 14h16a3 3 0 1 1-3 3M2 19h7"/>'],['mapp','Map','<path d="M12 21q-7-7-7-12a7 7 0 0 1 14 0q0 5-7 12z"/><circle cx="12" cy="9" r="2.500"/>']];
 $('nav').innerHTML=NAV.map(n=>`<button data-p="${n[0]}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${n[2]}</svg>${n[1]}</button>`).join('');
 function draw(){const s=S(),t=isToday(),W=wx[s.id],td=tides[s.id],ev=evFor(),k=sky(day),w=now(),o=outlook();
- const sk=sky(d0(w)),lite=mode==='white'||mode==='auto'&&w>=sk.rise&&w<sk.set;$('scr').classList.toggle('day',lite);if(ph)document.body.style.background=lite?'#fff':'#042C53';
+ const sk=sky(d0(w)),lite=mode==='white'||mode==='auto'&&w>=sk.rise&&w<sk.set;$('scr').classList.toggle('day',lite);if(ph)document.body.style.background=lite?'#fff':'#042C53';document.body.classList.toggle('lite',lite);
  $('mode').textContent={blue:'Blue',white:'White',auto:'Auto'}[mode];$('mode').setAttribute('aria-label','Screen look: '+mode+'. Tap to change');
  $('chips').innerHTML=spots.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${esc(p.name)}</button>`).join('');
  if(cur!==shown){shown=cur;const c=$('chips').children[cur];if(c)$('chips').scrollLeft=c.offsetLeft-$('chips').offsetLeft-20}
@@ -326,12 +327,19 @@ addEventListener('pointerup',e=>{const p=p0;p0=null;if(!p||!p.g)return;const x=e
 addEventListener('pointercancel',()=>p0=null);
 for(const n of['pointerdown','keydown'])addEventListener(n,()=>last=Date.now(),true);
 addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.target.tagName==='INPUT'||page==='mapp'||document.querySelector('.ov.on'))return;if(e.key==='ArrowLeft')setDay(day-DAY);if(e.key==='ArrowRight')setDay(day+DAY)});
-function fit(){const was=ph;ph=innerWidth<700&&innerHeight>innerWidth;document.body.classList.toggle('ph',ph);
- if(ph){GW=innerWidth-20;$('home').append($('foot'))}else{GW=776;if(was)document.body.append($('foot'));document.body.style.background='';const z=Math.max(.35,Math.min((innerWidth-16)/824,(innerHeight-66)/504,1.9));$('dev').style.transform=`scale(${z})`;$('wrap').style.width=824*z+'px';$('wrap').style.height=504*z+'px'}
+// ---------- TV mode ----------
+// Open the page with #tv on the end of the address (or #tv-5 for 5 seconds a screen). It needs no touch or mouse.
+let tv=false,tvT=null,tvN=0,lock=null;const TVP=['home','tides','bite','forecast'];
+const awake=async()=>{try{if(tv&&!document.hidden)lock=await navigator.wakeLock.request('screen')}catch{}};
+function tvSet(){const m=location.hash.match(/^#tv(?:-(\d+))?$/);tv=!!m;clearInterval(tvT);document.body.classList.toggle('tv',tv);if(tv){const sec=Math.min(120,Math.max(3,+(m[1]||8)));tvN=0;page='home';close();awake();tvT=setInterval(()=>{if(document.hidden)return;page=TVP[++tvN%TVP.length];sel=null;if(!isToday()&&!busy)setDay(d0(now()));else draw()},sec*1000)}fit()}
+// A TV can stay on for weeks, so pick up new versions a few times a day, only while the internet is working
+setInterval(async()=>{if(!tv)return;try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(r.ok)location.reload()}catch{}},216e5);
+function fit(){const was=ph;ph=!tv&&innerWidth<700&&innerHeight>innerWidth;document.body.classList.toggle('ph',ph);
+ if(ph){GW=innerWidth-20;$('home').append($('foot'))}else{GW=776;if(was)document.body.append($('foot'));document.body.style.background='';const bw=tv?800:824,bh=tv?480:504,z=tv?Math.min(innerWidth/800,(innerHeight-Math.max(34,innerWidth*.022))/480):Math.max(.35,Math.min((innerWidth-16)/824,(innerHeight-66)/504,1.9));$('dev').style.transform=`scale(${z})`;$('wrap').style.width=bw*z+'px';$('wrap').style.height=bh*z+'px'}
  if(day!=null)draw();lm?.invalidateSize()}
-day=d0(now());addEventListener('resize',fit);fit();let was=day;load();
+day=d0(now());addEventListener('resize',fit);addEventListener('hashchange',tvSet);tvSet();let was=day;load();
 const tick=()=>{if(document.hidden)return;const n=d0(now());if(n!==was){if(day===was)day=n;was=n;load(true)}else if(!isToday()&&Date.now()-last>3e5&&!document.querySelector('.ov.on'))setDay(n);else if(!busy&&Date.now()-(wx[S().id]?.at||0)>9e5)load();else draw()};
-setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{tick();awake()});
 
 }
 </script></body></html>
