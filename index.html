@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marine weather station</title>
-<meta name="version" content="20261227-151142"><meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="version" content="20261227-161912"><meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23042C53'/%3E%3Cpath d='M3 18q4-6 8.500 0t8.500 0t9 0' fill='none' stroke='%238fc3f5' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cur);outline-of
 input{font:inherit;color:var(--x);background:var(--p);border:0;border-radius:5px;height:42px;padding:0 12px;flex:1}
 input::placeholder{color:var(--x);opacity:.85}
 .list{overflow-y:auto;flex:1}
-.li{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--g);flex-wrap:wrap}.li span{flex:1 1 200px}
+.li{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--g);flex-wrap:wrap}.li span{flex:1 1 200px}.aj{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--p);border-radius:5px;padding:8px 10px}.aj button{background:var(--q)}.rs{background:var(--q)}
 #gd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:14px}
 #gd button{padding:0;height:46px;display:flex;align-items:center;justify-content:center;gap:5px;width:100%}
 #gd [aria-pressed=true]{background:var(--q);box-shadow:inset 0 0 0 2px var(--x)}
@@ -283,8 +283,9 @@ async function getStations(){if(stations)return stations;const c=store.get('st',
  const j=await get('https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions&units=english');stations=j.stations.map(s=>({id:s.id,name:s.name,st:s.state||'',lat:+s.lat,lon:+s.lng}));
  store.set('st',{at:Date.now(),l:stations.map(s=>[s.id,s.name,s.st,+s.lat.toFixed(4),+s.lon.toFixed(4)])});return stations}
 function choose(id){let i=spots.findIndex(p=>p.id===id);if(i<0){const s=stations.find(x=>x.id===id);spots.push({id:s.id,name:s.name,lat:s.lat,lon:s.lon,tz:S().tz,adj:0,kt:0});i=spots.length-1}pick(i)}
+let adjAt=null;
 async function drawSpots(){const q=$('q').value.trim().toLowerCase();let h='';
- if(!q)h+='<b>My spots</b>'+spots.map((s,i)=>`<div class="li"><span>${esc(s.name)}<br><small>${known(s)?`Slack ${cal(s).dh+s.adj} min after high tide, ${cal(s).dl+s.adj} after low${s.adj?' (your adjustment)':cal(s).e?' (from measured flow)':' (rough guess)'}`:'No current data. Tap Later to set your own slack time.'}</small></span><button data-a="less" data-i="${i}" aria-label="Slack 10 minutes earlier">Earlier</button><button data-a="more" data-i="${i}" aria-label="Slack 10 minutes later">Later</button><button data-a="up" data-i="${i}" aria-label="Move up">▲</button><button data-a="down" data-i="${i}" aria-label="Move down">▼</button><button data-a="del" data-i="${i}">Remove</button></div>`).join('');
+ if(!q)h+='<b>My spots</b>'+spots.map((s,i)=>`<div class="li"><span>${esc(s.name)}<br><small>${known(s)?`Slack ${cal(s).dh+s.adj} min after high tide, ${cal(s).dl+s.adj} after low${s.adj?' (your adjustment)':cal(s).e?' (from measured flow)':' (rough guess)'}`:'No current data. Tap Adjust slack to set your own time.'}</small></span>${s.adj?`<button data-a="zero" data-i="${i}" class="rs">Reset slack</button>`:''}<button data-a="open" data-i="${i}" aria-expanded="${adjAt===s.id}">Adjust slack</button><button data-a="up" data-i="${i}" aria-label="Move up">▲</button><button data-a="down" data-i="${i}" aria-label="Move down">▼</button><button data-a="del" data-i="${i}">Remove</button>${adjAt===s.id?`<div class="aj"><span>Only change this if you have watched the water here. It moves the estimated slack time.</span><button data-a="less" data-i="${i}">10 min earlier</button><button data-a="more" data-i="${i}">10 min later</button></div>`:''}</div>`).join('');
  if(!stations){$('res').innerHTML=h+'<p>Loading NOAA spots…</p>';try{await getStations()}catch{$('res').innerHTML=h+'<p>The spot list needs an internet connection.</p>';return}return drawSpots()}
  const me=S(),l=stations.filter(s=>!q||(s.name+' '+s.st).toLowerCase().includes(q)).map(s=>({...s,mi:miles(me,s)})).filter(s=>!spots.some(p=>p.id===s.id)).sort((a,b)=>a.mi-b.mi).slice(0,q?40:12);
  $('res').innerHTML=h+`<b>${q?'Matches':'Closest to '+esc(me.name)}</b>`+(l.map(s=>`<div class="li"><span>${esc(s.name)}${s.st?', '+esc(s.st):''} <small>${s.mi<10?s.mi.toFixed(1):Math.round(s.mi)} miles</small></span><button data-a="add" data-id="${esc(s.id)}">+ Add</button></div>`).join('')||'<p>No match. Try fewer letters.</p>')}
@@ -314,9 +315,11 @@ $('prev').onclick=()=>setDay(day-DAY);$('next').onclick=()=>setDay(day+DAY);$('t
 $('calb').onclick=()=>{vm=mon(day,0);drawCal();$('cal').classList.add('on')};$('mp').onclick=()=>{vm=mon(vm,-1);drawCal()};$('mn').onclick=()=>{vm=mon(vm,1);drawCal()};
 for(const i of['gd','wk','tt'])$(i).onclick=e=>{const b=e.target.closest('[data-d]');if(b){close();setDay(+b.dataset.d)}};
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
-$('find').onclick=()=>{$('q').value='';$('srch').classList.add('on');drawSpots()};$('q').oninput=drawSpots;
+$('find').onclick=()=>{adjAt=null;$('q').value='';$('srch').classList.add('on');drawSpots()};$('q').oninput=drawSpots;
 $('res').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a,me=S();
  if(a==='add'){close();choose(b.dataset.id);return}
+ if(a==='open'){adjAt=adjAt===spots[i].id?null:spots[i].id;const y=$('res').scrollTop;drawSpots().then(()=>$('res').scrollTop=y);return}
+ if(a==='zero'){spots[i].adj=0;adjAt=null}
  if(a==='less')spots[i].adj=Math.max(-90,spots[i].adj-10);if(a==='more')spots[i].adj=Math.min(120,spots[i].adj+10);
  if(a==='up'&&i)[spots[i-1],spots[i]]=[spots[i],spots[i-1]];if(a==='down'&&i<spots.length-1)[spots[i+1],spots[i]]=[spots[i],spots[i+1]];if(a==='del'&&spots.length>1)spots.splice(i,1);
  cur=Math.max(0,spots.indexOf(me));save();const y=$('res').scrollTop;drawSpots().then(()=>$('res').scrollTop=y);load()};
