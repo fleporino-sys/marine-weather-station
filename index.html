@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marine weather station</title>
-<meta name="version" content="20261227-163859"><meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="version" content="20261229-140413"><meta name="theme-color" content="#042C53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marine"><meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23042C53'/%3E%3Cpath d='M3 18q4-6 8.500 0t8.500 0t9 0' fill='none' stroke='%238fc3f5' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -71,7 +71,7 @@ body.ph{background:#042C53}
 <div class="row" id="dr"><button id="prev" aria-label="Previous day">◀</button><div class="dt" id="date" aria-live="polite"></div><button id="today">Today</button><button id="next" aria-label="Next day">▶</button><button id="calb" aria-label="Pick a date"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-4px"><rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 9H18M6 1V6M14 1V6"/></svg></button></div>
 <div id="pgs">
  <section class="pg" id="home"><div class="tl" id="bn" aria-live="polite"></div><div class="t4" id="home4"></div>
-  <div class="lg"><span><svg width="24" height="8"><path d="M0 4H24" style="stroke:var(--tide)" stroke-width="3"/></svg> Tide &nbsp;<span id="cl"><svg width="24" height="8"><path d="M2 4H24" style="stroke:var(--cur)" stroke-width="3.500" stroke-dasharray="1 6" stroke-linecap="round"/></svg> Current (est.) &nbsp;<span style="display:inline-block;width:12px;height:12px;background:var(--cur);opacity:.55"></span> Ebb &nbsp;<svg width="6" height="14" style="vertical-align:-2px"><path d="M3 0V14" style="stroke:var(--cur)" stroke-width="2"/></svg> Slack &nbsp;</span><span style="white-space:nowrap"><span style="display:inline-block;width:12px;height:12px;background:var(--moon)"></span> Moon bite times</span></span><b id="cn"></b></div>
+  <div class="lg"><span><svg width="24" height="8"><path d="M0 4H24" style="stroke:var(--tide)" stroke-width="3"/></svg> Tide &nbsp;<span id="cl"><svg width="24" height="8"><path d="M2 4H24" style="stroke:var(--cur)" stroke-width="3.500" stroke-dasharray="1 6" stroke-linecap="round"/></svg> <span id="ct">Current (est.)</span> &nbsp;<span style="display:inline-block;width:12px;height:12px;background:var(--cur);opacity:.55"></span> Ebb &nbsp;<svg width="6" height="14" style="vertical-align:-2px"><path d="M3 0V14" style="stroke:var(--cur)" stroke-width="2"/></svg> Slack &nbsp;</span><span style="white-space:nowrap"><span style="display:inline-block;width:12px;height:12px;background:var(--moon)"></span> Moon bite times</span></span><b id="cn"></b></div>
   <svg id="ch" role="img" style="flex:none;touch-action:pan-y"></svg><div id="fc"></div></section>
  <section class="pg" id="tides"><div class="t4 cen" id="mt"></div><div class="tl" id="sl" style="flex:none;font-size:14px"></div><div class="sc"><table id="tt"></table></div></section>
  <section class="pg" id="bite"><div id="sf" class="tl warn" style="flex:none"></div><div class="t4" id="bite2" style="grid-template-columns:180px 1fr"><div class="tl" id="bnow"></div><div class="tl" id="bb"></div></div><svg id="bm" role="img" style="flex:none"></svg><div id="tip" style="font-size:14px;flex:none">Tap any column to see its time. Tap a day to see its best time.</div><div id="wk"></div></section>
@@ -143,7 +143,7 @@ async function loadWx(s,force){const c=wx[s.id];if(c&&!force&&Date.now()-c.at<9e
 async function loadSea(s,force){const c=sea[s.id];if(c&&!force&&Date.now()-c.at<18e5)return;
  try{const j=await get(`https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lon}&hourly=wave_height,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=auto&past_days=1&forecast_days=8`);
   const m={};j.hourly.time.forEach((t,i)=>m[parse(t)]={h:j.hourly.wave_height[i],t:j.hourly.sea_surface_temperature[i]});sea[s.id]={at:Date.now(),m}}catch{}}
-async function load(force){const me=++busy,s=S();draw();await Promise.all([loadTide(s,day),loadWx(s,force),loadSea(s,force)]);if(me===busy){busy=0;draw()}}
+async function load(force){const me=++busy,s=S();draw();await Promise.all([loadTide(s,day),loadCur(s,day),loadWx(s,force),loadSea(s,force)]);if(me===busy){busy=0;draw()}}
 const save=()=>{store.set('spots',spots);store.set('cur',cur)};
 
 // ---------- tide, current, bite ----------
@@ -155,18 +155,48 @@ function tideAt(ev,w){for(let i=0;i<ev.length-1;i++){const a=ev[i],b=ev[i+1];if(
 // Tuckerton Creek entrance: assumes slack at the same moment as the inlet. Not measured.
 const CAL={'8534319':{dh:92,dl:129,acc:'10 to 25',e:[0,.39,.78,.99,1,.98,.96,.93,.89,.86,.81,.78,.72,.67,.63,.59,.54,.5,.42,.24,0],f:[0,.21,.43,.62,.75,.84,.9,.94,.97,.99,1,.99,.96,.92,.87,.8,.71,.6,.46,.28,0]},
 // Same method, other USGS flow gauges: 01409147 (Barnegat Inlet), 01409146 (Ship Bottom), 0140914550 (Route 72 bridge)
-'8533615':{dh:145,dl:149,acc:'15 to 35',e:[0,.28,.51,.69,.82,.9,.95,.98,1,1,.99,.96,.93,.89,.83,.77,.68,.58,.45,.27,0],f:[0,.24,.43,.54,.59,.66,.74,.81,.89,.95,.98,1,1,.96,.92,.84,.72,.59,.43,.23,0]},
+'8533615':{dh:145,dl:149,kt:1,acc:'15 to 35',e:[0,.28,.51,.69,.82,.9,.95,.98,1,1,.99,.96,.93,.89,.83,.77,.68,.58,.45,.27,0],f:[0,.24,.43,.54,.59,.66,.74,.81,.89,.95,.98,1,1,.96,.92,.84,.72,.59,.43,.23,0]},
 '8533935':{dh:116,dl:76,acc:'20 to 50',e:[0,.15,.28,.4,.51,.6,.69,.78,.85,.9,.95,.97,.99,1,.99,.97,.9,.77,.54,.26,0],f:[0,.16,.28,.4,.5,.61,.7,.78,.85,.91,.97,1,1,.98,.91,.8,.63,.44,.27,.11,0]},
 '8533909':{dh:120,dl:68,acc:'25 to 65',e:[0,.15,.28,.41,.53,.63,.73,.82,.89,.94,.97,.99,1,1,.98,.94,.84,.68,.46,.22,0],f:[0,.13,.25,.36,.46,.56,.66,.76,.84,.91,.96,1,1,.95,.84,.72,.55,.38,.23,.11,0]},
+// Sebastian Inlet: slack 180 min after ocean high and 170 after ocean low, measured 5 Sep 1963 by the University of Florida
+// (Clark 2004, Florida DEP), less the 7 and 11 min this station runs behind the ocean.
+'8722004':{dh:173,dl:159,src:'One-day measurement from 1963, so it could be off by 30 minutes or more.'},
+// St. Lucie Inlet: not measured. Assumes the same delay after the ocean tide as NOAA's Fort Pierce current station (about 180 and 185 min),
+// which opens to the same lagoon, less the 68 and 28 min this station runs behind the ocean.
+'8722375':{dh:112,dl:157,src:'Rough estimate based on Fort Pierce. It could be off by 45 minutes.'},
+// Jupiter Inlet: not measured. From its bay and ocean tide ranges (Clark 2004), scaled by how Fort Pierce compares with NOAA there.
+'8722495':{dh:80,dl:98,src:'Rough estimate from tide ranges. It could be off by 45 minutes.'},
 '8534139':{dh:48,dl:35}};
+// The Atlantic City stations are just over 3/4 mile from NOAA's current station in the inlet, so they are matched by hand
+const CSX={'8534638':['ACT4011',1,'Absecon Inlet',.8],'8534720':['ACT4011',1,'Absecon Inlet',1.3]};
+// Shown at the top of the spot search
+const INL=[['8534319','Little Egg Inlet / Shooting Thorofare','NJ',39.5083,-74.325],['8533615','Barnegat Inlet','NJ',39.7617,-74.1117],['8534638','Atlantic City Inlet (Absecon)','NJ',39.385,-74.425],['8722004','Sebastian Inlet','FL',27.86,-80.4483],['8722212','Fort Pierce Inlet','FL',27.47,-80.2883],['8722375','St. Lucie Inlet','FL',27.1583,-80.1567],['8722495','Jupiter Inlet','FL',26.9433,-80.0733]].map(([id,name,st,lat,lon])=>({id,name,st,lat,lon}));
 // Anywhere else there is no current source. The page then shows no current at all, and the bite meter assumes slack at the turn of the tide.
-const known=s=>!!CAL[s.id]||!!s.adj;
+const known=s=>!!CAL[s.id]||!!s.adj||!!cz(s);
 const cal=s=>CAL[s.id]||{dh:0,dl:0},slackOf=(e,s=S())=>e.w+(cal(s)[e.hi?'dh':'dl']+(s.adj||0))*6e4;
 spots.forEach(s=>{if(s.adj==null){s.adj=(s.delay??113)-113;delete s.delay}});
 const shape=(p,t)=>{if(!t)return Math.sin(Math.PI*p);const i=Math.min(19,Math.floor(p*20));return t[i]+(t[i+1]-t[i])*(p*20-i)};
-function curAt(ev,w,s=S()){const k=cal(s),mx=Math.max(...ev.slice(1).map((e,i)=>Math.abs(e.h-ev[i].h)),.1);for(let i=0;i<ev.length-1;i++){const a=ev[i],b=ev[i+1],x=slackOf(a,s),y=slackOf(b,s);if(w>=x&&w<=y){const r=(b.h-a.h)*shape((w-x)/(y-x),b.h>a.h?k.f:k.e);return{rel:r/mx,kt:r*s.kt}}}return null}
+// NOAA's own current predictions, used where a NOAA current station is within 3/4 mile and there is no gauge measurement above
+const curs={},cz=(s=S())=>!CAL[s.id]&&curs[s.id]?.ev?curs[s.id]:null;
+let curList=null;
+async function getCurList(){if(curList)return curList;const c=store.get('cl',null);if(c&&Date.now()-c.at<30*DAY)return curList=c.l;
+ const j=await get('https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=currentpredictions&units=english'),m={};
+ // One entry per station: the depth nearest the surface. Type W stations have no usable prediction
+ j.stations.forEach(x=>{if(x.type==='W')return;const d=x.depth??999;if(!m[x.id]||d<m[x.id].d)m[x.id]={d,v:[x.id,x.currbin,x.name,+(+x.lat).toFixed(4),+(+x.lng).toFixed(4)]}});
+ curList=Object.values(m).map(x=>x.v);store.set('cl',{at:Date.now(),l:curList});return curList}
+function nearCur(s){const o=CSX[s.id];if(o)return{id:o[0],bin:o[1],name:o[2],mi:o[3]};let b=null;for(const x of curList||[]){const mi=Math.hypot((x[4]-s.lon)*Math.cos(s.lat*R),x[3]-s.lat)*69.09;if(mi<=.75&&(!b||mi<b.mi))b={id:x[0],bin:x[1],name:x[2],mi:+mi.toFixed(1)}}return b}
+async function loadCur(s,w0){if(CAL[s.id])return;const have=curs[s.id];if(have&&have.from<=w0-DAY&&have.to>=w0+8*DAY)return;
+ try{if(s.cs===undefined){if(!CSX[s.id])await getCurList();s.cs=nearCur(s);save()}if(!s.cs)return;const from=w0-2*DAY,to=w0+9*DAY;
+  const j=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=home_station&begin_date=${ymd(from)}&end_date=${ymd(to)}&station=${encodeURIComponent(s.cs.id)}&bin=${encodeURIComponent(s.cs.bin)}&time_zone=lst_ldt&units=english&interval=max_slack&format=json`);
+  const ev=(j.current_predictions?.cp||[]).map(p=>({w:parse(p.Time),v:p.Type==='slack'?0:+p.Velocity_Major}));if(ev.length<4)throw Error('none');
+  curs[s.id]={from,to,ev,mx:Math.max(...ev.map(e=>Math.abs(e.v)),.1)};store.set('c'+s.id,curs[s.id])}
+ catch{const c=store.get('c'+s.id,null);if(c&&c.from<=w0-DAY&&c.to>=w0+2*DAY)curs[s.id]=c}}
+const slk=(ev,s=S())=>{const z=cz(s);return z?z.ev.filter(e=>!e.v).map(e=>e.w+(s.adj||0)*6e4):ev.map(e=>slackOf(e,s))};
+function curAt(ev,w,s=S()){const z=cz(s);if(z){const t=w-(s.adj||0)*6e4;for(let i=0;i<z.ev.length-1;i++){const a=z.ev[i],b=z.ev[i+1];if(t>=a.w&&t<=b.w){const p=(t-a.w)/(b.w-a.w||1),q=p*Math.PI/2,v=a.v&&b.v?a.v+(b.v-a.v)*(1-Math.cos(2*q))/2:a.v?a.v*Math.cos(q):b.v*Math.sin(q);return{rel:v/z.mx,kt:v}}}return null}
+ const k=cal(s),mx=Math.max(...ev.slice(1).map((e,i)=>Math.abs(e.h-ev[i].h)),.1);for(let i=0;i<ev.length-1;i++){const a=ev[i],b=ev[i+1],x=slackOf(a,s),y=slackOf(b,s);if(w>=x&&w<=y){const r=(b.h-a.h)*shape((w-x)/(y-x),b.h>a.h?k.f:k.e);return{rel:r/mx,kt:r*(s.kt||k.kt||0)}}}return null}
 // Each ebb or flood that touches the day shown
-const runs=(ev,ebb)=>ev.slice(0,-1).map((a,i)=>({a:slackOf(a),b:slackOf(ev[i+1]),ebb:ev[i+1].h<a.h})).filter(r=>r.ebb===ebb&&r.b>day&&r.a<day+DAY);
+const runs=(ev,ebb)=>{const z=cz();let l;if(z){const k=(S().adj||0)*6e4,q=z.ev.map((e,i)=>e.v?-1:i).filter(i=>i>=0);l=q.slice(0,-1).map((a,n)=>{const p=z.ev.slice(a+1,q[n+1]).reduce((m,e)=>!m||Math.abs(e.v)>Math.abs(m.v)?e:m,null);return{a:z.ev[a].w+k,b:z.ev[q[n+1]].w+k,ebb:!!p&&p.v<0,pk:p&&{w:p.w+k,v:p.v}}}).filter(r=>r.pk)}
+ else l=ev.slice(0,-1).map((a,i)=>({a:slackOf(a),b:slackOf(ev[i+1]),ebb:ev[i+1].h<a.h}));return l.filter(r=>r.ebb===ebb&&r.b>day&&r.a<day+DAY)};
 const near=(w,l,r)=>l.some(x=>Math.abs(w-x)<=r);
 function parts(ev,w,k){const c=curAt(ev,w);if(!c)return null;const m=near(w,k.major,HR)?30:near(w,k.minor,HR/2)?15:0,l=near(w,[k.rise,k.set].filter(Boolean),HR)?20:0,f=Math.abs(c.rel)*50;return{f,m,l,s:Math.round(f+m+l)}}
 const word=s=>s>=75?'Great':s>=50?'Good':s>=30?'Fair':'Slow';
@@ -244,9 +274,9 @@ function drawHome(s,t,W,ev,k,w){const H=hrs(day,day+DAY),D=hrs(day+5*HR,day+21*H
   const pk=Math.max(...cv.map(c=>Math.abs(c?.rel||0)),.6);
   g+=`<path d="${line(i=>cv[i]?mid-Math.min(0,cv[i].rel)/pk*(mid-23):null)}L${X(24)} ${mid}L${X(0)} ${mid}Z" style="fill:var(--cur)" opacity=".3"/>`;
   g+=`<path d="${line(i=>v[i]==null?null:Y(v[i]))}" fill="none" style="stroke:var(--tide)" stroke-width="3"/><path d="${line(i=>cv[i]?mid-cv[i].rel/pk*(mid-23):null)}" fill="none" style="stroke:var(--cur)" stroke-width="3.500" stroke-dasharray="1 6" stroke-linecap="round"/>`+(known(s)?T(X(24)+4,36,'in','start')+T(X(24)+4,mid+4,'0','start')+T(X(24)+4,bot-6,'out','start'):'')+nowL(14,bot);
-  if(known(s))ev.map(e=>slackOf(e)).filter(x=>x>=day&&x<=day+DAY).forEach(x=>g+=`<path d="M${X((x-day)/HR).toFixed(1)} 16V${bot}" style="stroke:var(--cur)" stroke-width="1.500"/>`);
+  if(known(s))slk(ev).filter(x=>x>=day&&x<=day+DAY).forEach(x=>g+=`<path d="M${X((x-day)/HR).toFixed(1)} 16V${bot}" style="stroke:var(--cur)" stroke-width="1.500"/>`);
   ev.filter(e=>e.w>=day&&e.w<=day+DAY).forEach(e=>{const x=X((e.w-day)/HR),a=x<PL()+42?'start':x>GW-PR()-42?'end':'middle';g+=`<circle cx="${x}" cy="${Y(e.h)}" r="4" style="fill:var(--tide)"/>`+T(x,e.hi?Y(e.h)+17:Y(e.h)-8,clock(e.w)+(ph?'':'  '+e.h.toFixed(1)+' ft'),a,'font-weight="600"')});
-  $('cl').style.display=known(s)?'':'none';if(!known(s))cn='No current data for this spot';else if(t){const c=curAt(ev,w),nx=ev.map(e=>slackOf(e)).find(x=>x>w);if(c)cn=`${c.rel>0?'Flood (in)':'Ebb (out)'} now${s.kt?', ~'+Math.abs(c.kt).toFixed(1)+' kt':''} · ends ~${clock(nx)}`}else cn='Ebb ~'+runs(ev,true).map(r=>clock(r.a)+' to '+clock(r.b)).join(', ')}
+  $('cl').style.display=known(s)?'':'none';$('ct').textContent=cz(s)?'Current (NOAA)':cal(s).e?'Current (est.)':'Current (rough)';if(!known(s))cn=busy?'Loading current…':s.cs===null?'No current data for this spot':'Current did not load';else if(t){const c=curAt(ev,w),nx=slk(ev).find(x=>x>w);if(c)cn=`${c.rel>0?'Flood (in)':'Ebb (out)'} now${s.kt||cal(s).kt||cz(s)?', ~'+Math.abs(c.kt).toFixed(1)+' kt':''} · ends ~${clock(nx)}`}else cn='Ebb ~'+runs(ev,true).map(r=>clock(r.a)+' to '+clock(r.b)).join(', ')}
  else g+=T(GW/2,mid-8,busy?'Loading tides…':'Tides did not load. Check the internet.');
  $('cn').textContent=cn;$('ch').innerHTML=g;$('ch').setAttribute('aria-label',ev?'Tides: '+ev.filter(e=>e.w>=day&&e.w<day+DAY).map(e=>(e.hi?'high ':'low ')+clock(e.w)+' '+e.h.toFixed(1)+' feet').join(', '):'No tides loaded');
  $('fc').style.padding=`0 ${PR()}px 0 ${PL()}px`;
@@ -254,7 +284,7 @@ function drawHome(s,t,W,ev,k,w){const H=hrs(day,day+DAY),D=hrs(day+5*HR,day+21*H
   return ph?`<div>${icon(m.c,ni(day+(i*3+1.5)*HR),24)}<br>${r}%<br><b>${dir(z.d)}<br>${sp}</b><br>g${Math.round(z.g)}</div>`:`<div>${icon(m.c,ni(day+(i*3+1.5)*HR),22)}<span style="vertical-align:6px"> ${r}%</span><div><b style="font-weight:600">${dir(z.d)} ${sp} mph</b></div>gust ${Math.round(z.g)}</div>`}).join('')}
 function drawTides(ev,k,w){const rng=(l,r)=>l.filter(c=>c>=day&&c<day+DAY).map(c=>clock(c-r)+'–'+clock(c+r)).join('<br>')||'None today';
  $('mt').innerHTML=[['Moon overhead',k.over,HR],['Moon underfoot',k.under,HR],['Moonrise',k.mrise,HR/2],['Moonset',k.mset,HR/2]].map(([n,l,r])=>`<div class="tl">${n}<br><b style="font-size:15px">${rng(l,r)}</b></div>`).join('');
- $('sl').innerHTML=(ev&&!known(S())?'<b>Current:</b> no data for this spot. In creeks and bays, the ebb can start well after high tide.<br>':ev?['Ebb (going out)','Flood (coming in)'].map((n,i)=>`<b>${n}:</b> `+runs(ev,!i).filter(r=>r.b>day+HR/2&&r.a<day+DAY-HR/2).map(r=>clock(r.a)+' to '+clock(r.b)+(!i&&cal(S()).e?', strongest ~'+clock(Math.round((r.a+(r.b-r.a)*cal(S()).e.indexOf(1)/20)/3e5)*3e5):'')).join(' &nbsp;·&nbsp; ')).join('<br>')+`<br>${cal(S()).e?`Estimated from measured flow, usually within ${cal(S()).acc} minutes.`:'Rough guess for this spot.'} &nbsp; `:'')+`<b>Sun:</b> ${k.rise?clock(k.rise):'—'} to ${k.set?clock(k.set):'—'}`;
+ $('sl').innerHTML=(ev&&!known(S())?'<b>Current:</b> no data for this spot. In creeks and bays, the ebb can start well after high tide.<br>':ev?['Ebb (going out)','Flood (coming in)'].map((n,i)=>`<b>${n}:</b> `+runs(ev,!i).filter(r=>r.b>day+HR/2&&r.a<day+DAY-HR/2).map(r=>clock(r.a)+' to '+clock(r.b)+(r.pk&&!i?`, peak ${clock(r.pk.w)} at ${Math.abs(r.pk.v).toFixed(1)} kt`:!i&&cal(S()).e?', strongest ~'+clock(Math.round((r.a+(r.b-r.a)*cal(S()).e.indexOf(1)/20)/3e5)*3e5):'')).join(' &nbsp;·&nbsp; ')).join('<br>')+`<br>${cz()?`NOAA prediction for ${esc(S().cs?.name||'this spot')}${S().cs?.mi>=.1?', '+S().cs.mi+' miles away':''}.`:cal(S()).e?`Estimated from measured flow, usually within ${cal(S()).acc} minutes.`:cal(S()).src||'Rough guess for this spot.'} &nbsp; `:'')+`<b>Sun:</b> ${k.rise?clock(k.rise):'—'} to ${k.set?clock(k.set):'—'}`;
  const E=tides[S().id]?.ev||[];$('tt').innerHTML='<tr><th>Day</th><th colspan="5">▲ High and ▼ low tides</th></tr>'+Array.from({length:7},(_,i)=>{const d=day+i*DAY,l=E.filter(e=>e.w>=d&&e.w<d+DAY),p=phase(d);return`<tr data-d="${d}" class="${i?'':'on'}"><td><b style="font-weight:600">${fmt(d,ph?{weekday:'short',day:'numeric'}:{weekday:'short',month:'short',day:'numeric'})}</b> ${p?`<span class="mo ${p}" title="${p==='f'?'Full':'New'} moon"></span>`:''}</td>${Array.from({length:4+(ph?0:1)},(_,j)=>`<td>${l[j]?(l[j].hi?'▲ ':'▼ ')+clock(l[j].w)+(ph?'<br>':' <span>')+ft(l[j].h)+(ph?' ft':'</span>'):''}</td>`).join('')}</tr>`}).join('')}
 function drawBite(ev,k,t,w,o){const nw=o.none&&!busy&&day>=d0(w)&&day<=d0(w)+12*DAY;$('sf').style.display=o.bad||nw?'':'none';$('sf').innerHTML='<b>Heads up: </b>'+esc([...o.out.slice(0,3),nw?'Wind and storms are NOT checked. These scores only use tide, moon and daylight.':''].join(' '));
  if(!ev){$('bnow').innerHTML=$('bb').innerHTML='<b class="v">'+(busy?'Loading…':'No tides loaded')+'</b>';$('bm').innerHTML=$('wk').innerHTML='';return}
@@ -282,13 +312,15 @@ const miles=(a,b)=>Math.hypot((b.lon-a.lon)*Math.cos(a.lat*R),b.lat-a.lat)*69.09
 async function getStations(){if(stations)return stations;const c=store.get('st',null);if(c&&Date.now()-c.at<30*DAY)return stations=c.l.map(([id,name,st,lat,lon])=>({id,name,st,lat,lon}));
  const j=await get('https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions&units=english');stations=j.stations.map(s=>({id:s.id,name:s.name,st:s.state||'',lat:+s.lat,lon:+s.lng}));
  store.set('st',{at:Date.now(),l:stations.map(s=>[s.id,s.name,s.st,+s.lat.toFixed(4),+s.lon.toFixed(4)])});return stations}
-function choose(id){let i=spots.findIndex(p=>p.id===id);if(i<0){const s=stations.find(x=>x.id===id);spots.push({id:s.id,name:s.name,lat:s.lat,lon:s.lon,tz:S().tz,adj:0,kt:0});i=spots.length-1}pick(i)}
+function choose(id){let i=spots.findIndex(p=>p.id===id);if(i<0){const s=INL.find(x=>x.id===id)||stations.find(x=>x.id===id);spots.push({id:s.id,name:s.name,lat:s.lat,lon:s.lon,tz:S().tz,adj:0,kt:0});i=spots.length-1}pick(i)}
 let adjAt=null;
 async function drawSpots(){const q=$('q').value.trim().toLowerCase();let h='';
- if(!q)h+='<b>My spots</b>'+spots.map((s,i)=>`<div class="li"><span>${esc(s.name)}<br><small>${known(s)?`Slack ${cal(s).dh+s.adj} min after high tide, ${cal(s).dl+s.adj} after low${s.adj?' (your adjustment)':cal(s).e?' (from measured flow)':' (rough guess)'}`:'No current data. Tap Adjust slack to set your own time.'}</small></span>${s.adj?`<button data-a="zero" data-i="${i}" class="rs">Reset slack</button>`:''}<button data-a="open" data-i="${i}" aria-expanded="${adjAt===s.id}">Adjust slack</button><button data-a="up" data-i="${i}" aria-label="Move up">▲</button><button data-a="down" data-i="${i}" aria-label="Move down">▼</button><button data-a="del" data-i="${i}">Remove</button>${adjAt===s.id?`<div class="aj"><span>Only change this if you have watched the water here. It moves the estimated slack time.</span><button data-a="less" data-i="${i}">10 min earlier</button><button data-a="more" data-i="${i}">10 min later</button></div>`:''}</div>`).join('');
+ if(!q)h+='<b>My spots</b>'+spots.map((s,i)=>`<div class="li"><span>${esc(s.name)}<br><small>${s.cs&&!CAL[s.id]?`NOAA current: ${esc(s.cs.name)}${s.adj?`, moved ${Math.abs(s.adj)} min ${s.adj>0?'later':'earlier'} (your adjustment)`:''}`:known(s)?`Slack ${cal(s).dh+s.adj} min after high tide, ${cal(s).dl+s.adj} after low${s.adj?' (your adjustment)':cal(s).e?' (from measured flow)':' (rough guess)'}`:'No current data. Tap Adjust slack to set your own time.'}</small></span>${s.adj?`<button data-a="zero" data-i="${i}" class="rs">Reset slack</button>`:''}<button data-a="open" data-i="${i}" aria-expanded="${adjAt===s.id}">Adjust slack</button><button data-a="up" data-i="${i}" aria-label="Move up">▲</button><button data-a="down" data-i="${i}" aria-label="Move down">▼</button><button data-a="del" data-i="${i}">Remove</button>${adjAt===s.id?`<div class="aj"><span>Only change this if you have watched the water here. It moves the estimated slack time.</span><button data-a="less" data-i="${i}">10 min earlier</button><button data-a="more" data-i="${i}">10 min later</button></div>`:''}</div>`).join('');
+ const row=s=>`<div class="li"><span>${esc(s.name)}${s.st?', '+esc(s.st):''}${s.mi==null?'':` <small>${s.mi<10?s.mi.toFixed(1):Math.round(s.mi)} miles</small>`}</span><button data-a="add" data-id="${esc(s.id)}">+ Add</button></div>`,inl=INL.filter(s=>(!q||(s.name+' '+s.st).toLowerCase().includes(q))&&!spots.some(p=>p.id===s.id));
+ if(inl.length)h+='<b>Inlets with current</b>'+inl.map(row).join('');
  if(!stations){$('res').innerHTML=h+'<p>Loading NOAA spots…</p>';try{await getStations()}catch{$('res').innerHTML=h+'<p>The spot list needs an internet connection.</p>';return}return drawSpots()}
- const me=S(),l=stations.filter(s=>!q||(s.name+' '+s.st).toLowerCase().includes(q)).map(s=>({...s,mi:miles(me,s)})).filter(s=>!spots.some(p=>p.id===s.id)).sort((a,b)=>a.mi-b.mi).slice(0,q?40:12);
- $('res').innerHTML=h+`<b>${q?'Matches':'Closest to '+esc(me.name)}</b>`+(l.map(s=>`<div class="li"><span>${esc(s.name)}${s.st?', '+esc(s.st):''} <small>${s.mi<10?s.mi.toFixed(1):Math.round(s.mi)} miles</small></span><button data-a="add" data-id="${esc(s.id)}">+ Add</button></div>`).join('')||'<p>No match. Try fewer letters.</p>')}
+ const me=S(),l=stations.filter(s=>!q||(s.name+' '+s.st).toLowerCase().includes(q)).map(s=>({...s,mi:miles(me,s)})).filter(s=>!spots.some(p=>p.id===s.id)&&!inl.some(p=>p.id===s.id)).sort((a,b)=>a.mi-b.mi).slice(0,q?40:12);
+ $('res').innerHTML=h+`<b>${q?'Matches':'Closest to '+esc(me.name)}</b>`+(l.map(row).join('')||(inl.length?'':'<p>No match. Try fewer letters.</p>'))}
 
 // ---------- map ----------
 let lm=null,pins=null,chart=null,mapGo=null;
@@ -297,11 +329,11 @@ async function openMap(){try{if(!window.L)await(mapGo??=Promise.all([addTag('lin
  if(!lm){lm=L.map('map',{attributionControl:true}).setView([S().lat,S().lon],11);L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:17,attribution:'Map: USGS'}).addTo(lm);
   chart=L.tileLayer.wms('https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/exts/MaritimeChartService/WMSServer',{layers:'0,1,2,3,4,5,6,7',format:'image/png',transparent:true,version:'1.3.0',maxZoom:17,attribution:'Chart: NOAA, not for navigation'});pins=L.layerGroup().addTo(lm);lm.on('moveend',()=>{if(!lm._popup?.isOpen())drawPins()});lm.on('popupclose',()=>setTimeout(drawPins,0))}
  else{lm.closePopup();lm.panTo([S().lat,S().lon])}
- lm.invalidateSize();drawPins();try{await getStations();drawPins()}catch{$('mm').textContent='The full spot list did not load. Your own spots still show.'}}
+ lm.invalidateSize();drawPins();try{await getStations();drawPins();getCurList().then(drawPins,()=>{})}catch{$('mm').textContent='The full spot list did not load. Your own spots still show.'}}
 // Opening a label can nudge the map, so pins are not redrawn while one is open
 function drawPins(){if(!lm||lm._popup?.isOpen())return;pins.clearLayers();const b=lm.getBounds().pad(.1),mine=new Set(spots.map(s=>s.id)),l=[...(lm.getZoom()>=8?(stations||[]).filter(s=>!mine.has(s.id)&&b.contains([s.lat,s.lon])).slice(0,250):[]).map(s=>({...s})),...spots.filter(s=>s!==S()),S()];
  $('mm').textContent=lm.getZoom()<8?'Zoom in to see more spots':'The orange pin is the spot you are viewing. Tap a blue pin to switch.';
- l.forEach(s=>{const here=s.id===S().id,me=mine.has(s.id),c=CAL[s.id],i=document.createElement('div'),e=document.createElement('div'),n=document.createElement('b'),t=document.createElement('button');n.textContent=s.name;i.textContent=c?.e?'Tides, plus current from measured flow':c?'Tides, plus a rough current guess':'Tides only, no current data';t.textContent=here?'You are viewing this spot':me?'Show this spot':'Add and show this spot';t.onclick=()=>{lm.closePopup();go('home');choose(s.id)};e.append(n,i,t);
+ l.forEach(s=>{const here=s.id===S().id,me=mine.has(s.id),c=CAL[s.id],i=document.createElement('div'),e=document.createElement('div'),n=document.createElement('b'),t=document.createElement('button');n.textContent=s.name;i.textContent=c?.e?'Tides, plus current from measured flow':!c&&nearCur(s)?'Tides, plus NOAA current predictions':c?'Tides, plus a rough current guess':'Tides only, no current data';t.textContent=here?'You are viewing this spot':me?'Show this spot':'Add and show this spot';t.onclick=()=>{lm.closePopup();go('home');choose(s.id)};e.append(n,i,t);
   L.circleMarker([s.lat,s.lon],{radius:here?12:7,color:'#fff',weight:2.500,fillColor:here?'#d9480f':'#185FA5',fillOpacity:1}).bindPopup(e).addTo(pins)})}
 
 // ---------- buttons ----------
